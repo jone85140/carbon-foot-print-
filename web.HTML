@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Net Zero Smart House</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      
+      .screen { display: none; }
+      max-width: 500px;
+      margin: auto;
+      padding: 20px;
+      background-image:  url('Untitled design (1).jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: #002efc;
+    }
+    .electricityScreen{background-image: linear-gradient(rgba(255,255,255,0.8), rgba(255,255,255,0.8)), url('images (22).jpg');}
+    .screen { display: none; }
+    .screen.active { display: block; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select, button {
+      width: 100%;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #007BFF;
+      border: none;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #summary {
+      font-size: 18px;
+      font-weight: bold;
+      padding: 15px;
+      text-align: center;
+      margin-top: 20px;
+    }
+    canvas {
+      width: 100%;
+      height: 300px;
+    }
+    .nav-buttons {
+      display: flex;
+      justify-content: space-between;
+    }
+    .nav-buttons button {
+      width: 48%;
+    }
+    #frontScreen img {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Net Zero Smart House</h2>
+
+<!-- Front Screen -->
+<div class="screen active" id="frontScreen">
+  <img src="images (20).jpg" alt="Smart House Image" />
+  <button onclick="showScreen('electricityScreen')">Let's Start</button>
+</div>
+
+<!-- Screen 1: Electricity -->
+<div class="screen" id="electricityScreen">
+
+  <label>Track Your Energy Use/Production In Your Home</label>
+  <label>Electricity Units Used:</label>
+  <input type="text" id="units" />
+  <label>Solar Units Produced (kWh):</label>
+  <input type="text" id="solar" />
+  <label>LPG Gas Used (kg):</label>
+  <input type="text" id="lpg" />
+  <label>Number of Days LPG lasts (One Cylinder):</label>
+  <input type="text" id="lpgDays" />
+  <div id="electricityResult" style="font-weight: bold; color: #002efc;"></div>
+  <div class="nav-buttons">
+    <button onclick="showScreen('frontScreen')">Back</button>
+    <button onclick="calcElectricity()">Next: Transport</button>
+  </div>
+</div>
+
+<!-- Screen 2: Transport -->
+<div class="screen" id="transportScreen">
+  <label>Select Fuel Type:</label>
+  <select id="fuelType">
+    <option value="Petrol">Petrol</option>
+    <option value="Diesel">Diesel</option>
+    <option value="Electric">Electric</option>
+    <option value="Hybrid">Hybrid</option>
+  </select>
+  <label>Distance Travelled per Week (km):</label>
+  <input type="text" id="distance" />
+  <label>Select Vehicle:</label>
+  <select id="vehicleType">
+    <option value="Car">Car</option>
+    <option value="Bus">Bus</option>
+    <option value="Motorbike">Motorbike</option>
+    <option value="Walking">Walking</option>
+    <option value="Bicycle">Bicycle</option>
+    <option value="Van">Van</option>
+  </select>
+  <div id="transportResult" style="font-weight: bold; color: #002efc;"></div>
+  <div class="nav-buttons">
+    <button onclick="showScreen('electricityScreen')">Back</button>
+    <button onclick="calcTransport()">Next: Food Waste</button>
+  </div>
+</div>
+
+<!-- Screen 3: Food Waste -->
+<div class="screen" id="foodScreen">
+  <label>Food Waste (grams):</label>
+  <input type="text" id="foodWaste" />
+  <label>Other Waste (grams):</label>
+  <input type="text" id="otherWaste" />
+  <label>Recycled Waste (grams):</label>
+  <input type="text" id="recycled" />
+  <div id="foodResult" style="font-weight: bold; color: #002efc;"></div>
+  <div class="nav-buttons">
+    <button onclick="showScreen('transportScreen')">Back</button>
+    <button onclick="calcFood()">View CO₂ Summary</button>
+  </div>
+</div>
+
+<!-- Screen 4: Final Summary -->
+<div class="screen" id="summaryScreen">
+  <div id="summary"></div>
+  <canvas id="emissionChart"></canvas>
+  <div style="margin-top: 15px;">
+    <button onclick="showScreen('frontScreen')">Back to Start</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function calcElectricity() {
+    let units = parseFloat(document.getElementById("units").value) || 0;
+    let solar = parseFloat(document.getElementById("solar").value) || 0;
+    let lpg = parseFloat(document.getElementById("lpg").value) || 0;
+    let lpgDays = parseFloat(document.getElementById("lpgDays").value) || 1;
+
+    let dailyLpgUsage = lpg / lpgDays;
+    let lpgCO2 = dailyLpgUsage * 2.98;
+
+    let netUnits = Math.max(0, units - solar);
+    let electricityCO2 = netUnits * 0.85;
+    let totalElectricityCO2 = electricityCO2 + lpgCO2;
+
+    localStorage.setItem("electricityCO2", totalElectricityCO2.toFixed(2));
+    document.getElementById("electricityResult").innerText =
+      `Electricity + LPG CO₂: ${totalElectricityCO2.toFixed(2)} kg`;
+
+    showScreen("transportScreen");
+  }
+
+  function calcTransport() {
+    let fuel = document.getElementById("fuelType").value;
+    let distance = parseFloat(document.getElementById("distance").value) || 0;
+    let vehicle = document.getElementById("vehicleType").value;
+
+    let factor = 0;
+    if (vehicle === "Car") {
+      if (fuel === "Petrol") factor = 0.95;
+      else if (fuel === "Diesel") factor = 1.2;
+      else if (fuel === "Electric") factor = 0.05;
+      else if (fuel === "Hybrid") factor = 0.45;
+    } else if (vehicle === "Bus") factor = 0.9;
+    else if (vehicle === "Motorbike") factor = 0.57;
+    else if (vehicle === "Walking" || vehicle === "Bicycle") factor = 0;
+    else if (vehicle === "Van") factor = fuel === "Petrol" ? 1.4 : 1.6;
+
+    let transportCO2 = distance * factor;
+    localStorage.setItem("transportCO2", transportCO2.toFixed(2));
+    document.getElementById("transportResult").innerText =
+      `Transport CO₂: ${transportCO2.toFixed(2)} kg`;
+
+    showScreen("foodScreen");
+  }
+
+  function calcFood() {
+    let food = parseFloat(document.getElementById("foodWaste").value) || 0;
+    let other = parseFloat(document.getElementById("otherWaste").value) || 0;
+    let recycled = parseFloat(document.getElementById("recycled").value) || 0;
+
+    let foodCO2 = (food / 1000) * 2.5;
+    let netOther = Math.max(0, (other - recycled) / 1000);
+    let otherCO2 = netOther * 1.8;
+    let foodTotal = foodCO2 + otherCO2;
+
+    localStorage.setItem("foodCO2", foodTotal.toFixed(2));
+    document.getElementById("foodResult").innerText =
+      `Waste CO₂: ${foodTotal.toFixed(2)} kg`;
+
+    showScreen("summaryScreen");
+    showSummary();
+  }
+
+  function showSummary() {
+    let e = parseFloat(localStorage.getItem("electricityCO2") || 0);
+    let t = parseFloat(localStorage.getItem("transportCO2") || 0);
+    let f = parseFloat(localStorage.getItem("foodCO2") || 0);
+    let total = e + t + f;
+
+    let color = "green";
+    if (total > 50) color = "yellow";
+    if (total > 100) color = "red";
+
+    document.getElementById("summary").innerHTML = `
+      <h3>Total CO₂ Emissions: ${total.toFixed(2)} kg</h3>
+      <ul style="text-align: left; padding-left: 20px;">
+        <li>Electricity + LPG: <strong>${e.toFixed(2)} kg</strong></li>
+        <li>Transport: <strong>${t.toFixed(2)} kg</strong></li>
+        <li>Food Waste: <strong>${f.toFixed(2)} kg</strong></li>
+      </ul>
+      <p style="color: black;">
+        Status: <span style="color: ${color}; font-weight: bold;">
+          ${color === "green" ? "Low" : color === "yellow" ? "Medium" : "High"}
+        </span>
+      </p>
+    `;
+
+    let ctx = document.getElementById('emissionChart').getContext('2d');
+
+    // Destroy previous chart if exists (to avoid duplicates)
+    if(window.myPieChart) {
+      window.myPieChart.destroy();
+    }
+
+    window.myPieChart = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: ['Electricity + LPG', 'Transport', 'Food Waste'],
+        datasets: [{
+          label: 'CO₂ Emissions (kg)',
+          data: [e, t, f],
+          backgroundColor: ['#4A90E2', '#F5A623', '#7ED321'],
+          borderColor: ['#ffffff', '#ffffff', '#ffffff'],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        plugins: {
+          legend: {
+            labels: {
+              color: '#333',
+              font: { size: 14 }
+            }
+          }
+        }
+      }
+    });
+  }
+</script>
+
+</body>
+</html>
